@@ -157,7 +157,7 @@ Running `ML-code.py` creates the following files and directories on disk:
 
 This project is an end-to-end, progressive reference implementation covering foundational and intermediate Time Series Analysis and Forecasting concepts in Python using pandas, NumPy, Matplotlib, Seaborn, scikit-learn, statsmodels, SciPy, and XGBoost.
 
-The collection of scripts takes you from introductory time series visualization and linear regression through time-step and lag-based modeling, trend estimation, moving averages, deterministic time features, seasonal decomposition concepts, Fourier features, autocorrelation analysis, autoregressive forecasting, hybrid statistical-machine learning models, and multi-step forecasting.
+The script spans from introductory time series visualization and linear regression through time-step and lag-based modeling, trend estimation, moving averages, deterministic time features, seasonal decomposition concepts, Fourier features, autocorrelation analysis, autoregressive forecasting, hybrid statistical-machine learning models, and multi-step forecasting.
 
 The project progressively explores how historical observations, temporal trends, seasonal patterns, and external explanatory variables can be transformed into predictive features for supervised machine learning.
 
@@ -170,7 +170,7 @@ The implementation covers the following major topics:
 - **Hybrid Models:** Combines deterministic trend estimation with XGBoost residual modeling to capture nonlinear patterns beyond the underlying trend.
 - **Forecasting with Machine Learning:** Implements multi-output linear regression and direct XGBoost forecasting to predict multiple future time steps simultaneously.
 
-The scripts use several real-world datasets, including book sales, tunnel traffic, unemployment rates, influenza-related search activity and medical visits, and US retail sales across multiple industries.
+The script uses several real-world datasets, including book sales, tunnel traffic, unemployment rates, influenza-related search activity and medical visits, and US retail sales across multiple industries.
 
 The overall objective is to demonstrate how time-dependent data can be transformed into structured regression problems, how different temporal components can be modeled independently or jointly, and how machine learning algorithms can be used to generate short- and medium-term forecasts.
 
@@ -178,9 +178,9 @@ The overall objective is to demonstrate how time-dependent data can be transform
 
 This project is designed for execution in a Google Colab environment.
 
-To execute the scripts, you need Python 3.8+ and the following third-party libraries:
+To execute the script, you need Python 3.8+ and the following third-party libraries:
 
-| Library        | Purpose in Scripts                                                                                                                                                                                    |
+| Library        | Purpose in Script                                                                                                                                                                                   |
 | -------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `pandas`       | Data ingestion (`read_csv`), date parsing, `DatetimeIndex` and `PeriodIndex` management, time-series manipulation, rolling statistics, shifting, feature alignment, reshaping, and forecast indexing. |
 | `numpy`        | Numerical operations, time-step generation (`arange`), Fourier transformations (`sin`, `cos`), missing-value handling, and RMSE calculations.                                                         |
@@ -207,25 +207,17 @@ Install all required packages via pip:
 pip install pandas numpy matplotlib seaborn scikit-learn statsmodels scipy xgboost
 ```
 
-For Google Colab, most of these libraries are already available. If a dependency is missing or an incompatible version is installed, execute the installation command in a notebook cell before running the scripts.
+For Google Colab, most of these libraries are already available. If a dependency is missing or an incompatible version is installed, execute the installation command in a notebook cell before running the script.
 
 ## **Environment Setup & Data Extraction**
 
-The scripts expect the datasets to be available in the following Google Colab directory:
+The script expects the datasets to be available in the following Google Colab directory:
 
 ```
 /content/data/data/
 ```
 
-Unlike the previous machine learning project, the supplied code does not include a ZIP extraction routine. The datasets must therefore be uploaded or extracted into the expected directory before execution.
-
-Create the directory and ensure that the required CSV files are available:
-
-```
-from pathlib import Pathdata_dir = Path("/content/data/data")data_dir.mkdir(parents=True, exist_ok=True)
-```
-
-The scripts use two approaches to construct file paths:
+The script uses two approaches to construct file paths:
 
 **Approach 1 — Direct paths**
 
@@ -1643,7 +1635,7 @@ The following outputs are generated:
 
 **Console Outputs**
 
-The scripts also print intermediate and final numerical results, including:
+The script also prints intermediate and final numerical results, including:
 
 - First five observations of the loaded datasets.
 - Generated deterministic feature matrices.
@@ -1667,7 +1659,7 @@ All dataset-loading operations expect files to be located under:
 /content/data/data/
 ```
 
-The scripts use both direct file paths and `pathlib.Path` for dataset access.
+The script uses both direct file paths and `pathlib.Path` for dataset access.
 
 Examples:
 
@@ -1691,7 +1683,7 @@ data_dir = Path("data")tunnel = pd.read_csv(    data_dir / "tunnel.csv")
 
 ### **Dataset Availability**
 
-Before executing the scripts, ensure that all five datasets are available:
+Before executing the script, ensure that all five datasets are available:
 
 ```
 data/
@@ -1701,8 +1693,6 @@ data/
 ├── flu-trends.csv
 └── us-retail-sales.csv
 ```
-
-The scripts do not automatically download or extract these datasets.
 
 ### **Independent Sections**
 
@@ -1735,7 +1725,7 @@ Unlike conventional machine learning experiments, randomly shuffling time-series
 
 ### **Forecasting Horizons and Frequency**
 
-The scripts demonstrate several forecasting horizons:
+The script demonstrates several forecasting horizons:
 
 | Module                            | Dataset         | Forecast Horizon                       |
 | --------------------------------- | --------------- | -------------------------------------- |
@@ -1805,7 +1795,7 @@ A lower testing RMSE indicates smaller prediction errors, although model selecti
 
 Lag generation and future-target construction introduce missing values through pandas `.shift()` operations.
 
-The scripts handle these using `.dropna()` or `.fillna(0.0)`, depending on the experiment. Feature and target alignment is also performed to ensure corresponding observations are paired correctly.
+The script handles these using `.dropna()` or `.fillna(0.0)`, depending on the experiment. Feature and target alignment is also performed to ensure corresponding observations are paired correctly.
 
 *Implementation note:* The eight-column multi-step target construction uses `shift(-0)` for its first column, meaning `y_step_1` represents the value at the forecast origin itself; the subsequent columns represent future observations. Also, the final test-period forecasts use actual historical lag values available at each forecasting origin, rather than recursively feeding predictions back into the model.
 

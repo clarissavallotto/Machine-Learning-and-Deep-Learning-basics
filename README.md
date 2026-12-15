@@ -144,7 +144,7 @@ The script utilizes **four CSV datasets** extracted from `data.zip`:
 Running `ML-code.py` creates the following files and directories on disk:
 
 1. `data/` — Extracted directory containing `melb_data.csv`, `train.csv`, `test.csv`, and `AER_credit_card_data.csv`.
-2. `submission.csv` — Kaggle competition prediction CSV with columns `Id` and `SalePrice` (generated in *Intro to ML: Machine Learning Competitions* and overwritten in *Intermediate ML: Introduction* by the full preprocessing pipeline).
+2. `submission.csv` — prediction CSV with columns `Id` and `SalePrice`.
 
 ---
 

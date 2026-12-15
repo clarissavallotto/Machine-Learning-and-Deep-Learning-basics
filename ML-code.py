@@ -1804,3 +1804,2021 @@ print(
     "Accuracy without potential leaks:",
     100 * cv_scores.mean()
 )
+
+# ============================================================
+# TIME SERIES: LINEAR REGRESSION WITH TIME SERIES
+# ============================================================
+
+# 1. IMPORT LIBRARIES
+# ============================================================
+
+from pathlib import Path
+from warnings import simplefilter
+
+import pandas as pd
+import numpy as np
+import matplotlib.pyplot as plt
+import seaborn as sns
+
+from sklearn.linear_model import LinearRegression
+
+simplefilter("ignore")
+
+
+# 2. MATPLOTLIB SETTINGS
+# ============================================================
+
+plt.style.use("seaborn-v0_8-whitegrid")
+
+plt.rc(
+    "figure",
+    autolayout=True,
+    figsize=(11, 4)
+)
+
+plt.rc(
+    "axes",
+    labelweight="bold",
+    labelsize="large",
+    titleweight="bold",
+    titlesize=14,
+    titlepad=10
+)
+
+plot_params = dict(
+    color="0.75",
+    style=".-",
+    markeredgecolor="0.25",
+    markerfacecolor="0.25",
+    legend=False
+)
+
+
+# ============================================================
+# PART 1: HARDCOVER BOOK SALES
+# ============================================================
+
+# 3. LOAD DATA
+# ============================================================
+
+df = pd.read_csv(
+    "/content/data/data/book_sales.csv",
+    index_col="Date",
+    parse_dates=["Date"]
+)
+
+# Remove Paperback column
+df = df.drop(columns=["Paperback"])
+
+print(df.head())
+
+
+# 4. CREATE TIME-STEP FEATURE
+# ============================================================
+
+df["Time"] = np.arange(len(df.index))
+
+
+# 5. PLOT TIME SERIES WITH TREND
+# ============================================================
+
+fig, ax = plt.subplots()
+
+ax.plot(
+    "Time",
+    "Hardcover",
+    data=df,
+    color="0.75"
+)
+
+sns.regplot(
+    x="Time",
+    y="Hardcover",
+    data=df,
+    ci=None,
+    scatter_kws=dict(color="0.25")
+)
+
+ax.set_title("Time Plot of Hardcover Sales")
+
+plt.show()
+
+
+# 6. CREATE LAG FEATURE
+# ============================================================
+
+df["Lag_1"] = df["Hardcover"].shift(1)
+
+# Plot lag relationship
+fig, ax = plt.subplots()
+
+sns.regplot(
+    x="Lag_1",
+    y="Hardcover",
+    data=df,
+    ci=None,
+    scatter_kws=dict(color="0.25")
+)
+
+ax.set_aspect("equal")
+ax.set_title("Lag Plot of Hardcover Sales")
+
+plt.show()
+
+
+# ============================================================
+# PART 2: TUNNEL TRAFFIC
+# ============================================================
+
+# 7. LOAD AND PREPARE DATA
+# ============================================================
+
+data_dir = Path("/content/data/data")
+
+tunnel = pd.read_csv(
+    data_dir / "tunnel.csv",
+    parse_dates=["Day"]
+)
+
+# Set date as index
+tunnel = tunnel.set_index("Day")
+
+# Convert DatetimeIndex to PeriodIndex
+tunnel = tunnel.to_period()
+
+# Copy dataset
+df = tunnel.copy()
+
+print(df.head())
+
+
+# 8. CREATE TIME-STEP FEATURE
+# ============================================================
+
+df["Time"] = np.arange(len(df.index))
+
+
+# 9. LINEAR REGRESSION USING TIME
+# ============================================================
+
+# Features and target
+X = df.loc[:, ["Time"]]
+y = df.loc[:, "NumVehicles"]
+
+# Train model
+model = LinearRegression()
+model.fit(X, y)
+
+# Generate predictions
+y_pred = pd.Series(
+    model.predict(X),
+    index=X.index
+)
+
+print("Time-step coefficient:", model.coef_[0])
+print("Time-step intercept:", model.intercept_)
+
+
+# 10. PLOT TIME SERIES AND TREND
+# ============================================================
+
+ax = y.plot(**plot_params)
+
+y_pred.plot(
+    ax=ax,
+    linewidth=3
+)
+
+ax.set_title("Time Plot of Tunnel Traffic")
+
+plt.show()
+
+
+# 11. CREATE LAG FEATURE
+# ============================================================
+
+df["Lag_1"] = df["NumVehicles"].shift(1)
+
+
+# 12. PREPARE FEATURES AND TARGET
+# ============================================================
+
+X = df.loc[:, ["Lag_1"]]
+
+# Remove missing lag values
+X.dropna(inplace=True)
+
+# Target
+y = df.loc[:, "NumVehicles"]
+
+# Align target and features
+y, X = y.align(X, join="inner")
+
+
+# 13. LINEAR REGRESSION USING LAG
+# ============================================================
+
+model = LinearRegression()
+
+model.fit(X, y)
+
+# Generate predictions
+y_pred = pd.Series(
+    model.predict(X),
+    index=X.index
+)
+
+print("Lag coefficient:", model.coef_[0])
+print("Lag intercept:", model.intercept_)
+
+
+# 14. PLOT LAG RELATIONSHIP
+# ============================================================
+
+fig, ax = plt.subplots()
+
+ax.plot(
+    X["Lag_1"],
+    y,
+    ".",
+    color="0.25"
+)
+
+ax.plot(
+    X["Lag_1"],
+    y_pred
+)
+
+ax.set_aspect("equal")
+ax.set_ylabel("NumVehicles")
+ax.set_xlabel("Lag_1")
+ax.set_title("Lag Plot of Tunnel Traffic")
+
+plt.show()
+
+
+# 15. PLOT PREDICTIONS OVER TIME
+# ============================================================
+
+ax = y.plot(**plot_params)
+
+y_pred.plot(ax=ax)
+
+ax.set_title("Tunnel Traffic: Actual vs Lag Predictions")
+
+plt.show()
+
+# ============================================================
+# TIME SERIES: TREND
+# ============================================================
+
+
+# 1. IMPORT LIBRARIES
+# ============================================================
+
+from pathlib import Path
+from warnings import simplefilter
+
+import pandas as pd
+import numpy as np
+import matplotlib.pyplot as plt
+
+from sklearn.linear_model import LinearRegression
+from statsmodels.tsa.deterministic import DeterministicProcess
+
+simplefilter("ignore")
+
+
+# 2. MATPLOTLIB SETTINGS
+# ============================================================
+
+plt.style.use("seaborn-v0_8-whitegrid")
+
+plt.rc(
+    "figure",
+    autolayout=True,
+    figsize=(11, 5)
+)
+
+plt.rc(
+    "axes",
+    labelweight="bold",
+    labelsize="large",
+    titleweight="bold",
+    titlesize=14,
+    titlepad=10
+)
+
+plot_params = dict(
+    color="0.75",
+    style=".-",
+    markeredgecolor="0.25",
+    markerfacecolor="0.25",
+    legend=False
+)
+
+
+# 3. LOAD TUNNEL TRAFFIC DATA
+# ============================================================
+
+data_dir = Path("/content/data/data")
+
+tunnel = pd.read_csv(
+    data_dir / "tunnel.csv",
+    parse_dates=["Day"]
+)
+
+# Set date as index
+tunnel = tunnel.set_index("Day")
+
+# Convert DatetimeIndex to PeriodIndex
+tunnel = tunnel.to_period()
+
+print(tunnel.head())
+
+
+# 4. MOVING AVERAGE
+# ============================================================
+
+moving_average = tunnel.rolling(
+    window=365,
+    center=True,
+    min_periods=183
+).mean()
+
+# Plot original series
+ax = tunnel.plot(
+    style=".",
+    color="0.5"
+)
+
+# Plot moving average
+moving_average.plot(
+    ax=ax,
+    linewidth=3,
+    title="Tunnel Traffic - 365-Day Moving Average",
+    legend=False
+)
+
+plt.show()
+
+
+# 5. CREATE DETERMINISTIC FEATURES
+# ============================================================
+
+dp = DeterministicProcess(
+    index=tunnel.index,
+    constant=True,
+    order=1,
+    drop=True
+)
+
+# Generate in-sample features
+X = dp.in_sample()
+
+print(X.head())
+
+
+# 6. FIT LINEAR TREND MODEL
+# ============================================================
+
+# Target variable
+y = tunnel["NumVehicles"]
+
+# Create model
+model = LinearRegression(fit_intercept=False)
+
+# Train model
+model.fit(X, y)
+
+# Generate fitted values
+y_pred = pd.Series(
+    model.predict(X),
+    index=X.index
+)
+
+print("Linear trend coefficients:")
+print(model.coef_)
+
+
+# 7. PLOT LINEAR TREND
+# ============================================================
+
+ax = tunnel.plot(
+    style=".",
+    color="0.5",
+    title="Tunnel Traffic - Linear Trend"
+)
+
+y_pred.plot(
+    ax=ax,
+    linewidth=3,
+    label="Trend"
+)
+
+plt.show()
+
+
+# 8. GENERATE 30-DAY FORECAST
+# ============================================================
+
+# Generate future features
+X_fore = dp.out_of_sample(steps=30)
+
+# Predict future values
+y_fore = pd.Series(
+    model.predict(X_fore),
+    index=X_fore.index
+)
+
+print("30-day forecast:")
+print(y_fore.head())
+
+
+# 9. PLOT TREND FORECAST
+# ============================================================
+
+ax = tunnel["2005-05":].plot(
+    title="Tunnel Traffic - Linear Trend Forecast",
+    **plot_params
+)
+
+# Historical fitted trend
+y_pred["2005-05":].plot(
+    ax=ax,
+    linewidth=3,
+    label="Trend"
+)
+
+# Future trend forecast
+y_fore.plot(
+    ax=ax,
+    linewidth=3,
+    label="Trend Forecast",
+    color="C3"
+)
+
+ax.legend()
+
+plt.show()
+
+
+# ============================================================
+# 10. OPTIONAL: QUADRATIC TREND
+# ============================================================
+
+# Create quadratic time features
+dp_quad = DeterministicProcess(
+    index=tunnel.index,
+    constant=True,
+    order=2,
+    drop=True
+)
+
+X_quad = dp_quad.in_sample()
+
+# Fit quadratic trend model
+model_quad = LinearRegression(fit_intercept=False)
+
+model_quad.fit(X_quad, y)
+
+# Generate fitted values
+y_pred_quad = pd.Series(
+    model_quad.predict(X_quad),
+    index=X_quad.index
+)
+
+# Plot linear and quadratic trends
+ax = tunnel.plot(
+    style=".",
+    color="0.5",
+    title="Tunnel Traffic - Linear vs Quadratic Trend"
+)
+
+y_pred.plot(
+    ax=ax,
+    linewidth=2,
+    label="Linear Trend"
+)
+
+y_pred_quad.plot(
+    ax=ax,
+    linewidth=2,
+    label="Quadratic Trend"
+)
+
+ax.legend()
+
+plt.show()
+
+
+# 11. OPTIONAL: QUADRATIC FORECAST
+# ============================================================
+
+X_fore_quad = dp_quad.out_of_sample(steps=30)
+
+y_fore_quad = pd.Series(
+    model_quad.predict(X_fore_quad),
+    index=X_fore_quad.index
+)
+
+print("Quadratic trend forecast:")
+print(y_fore_quad.head())
+
+# ============================================================
+# TIME SERIES: SEASONALITY
+# ============================================================
+
+
+# 1. IMPORT LIBRARIES
+# ============================================================
+
+from pathlib import Path
+from warnings import simplefilter
+
+import matplotlib.pyplot as plt
+import numpy as np
+import pandas as pd
+import seaborn as sns
+
+from sklearn.linear_model import LinearRegression
+
+from scipy.signal import periodogram
+
+from statsmodels.tsa.deterministic import (
+    CalendarFourier,
+    DeterministicProcess
+)
+
+simplefilter("ignore")
+
+
+# 2. MATPLOTLIB SETTINGS
+# ============================================================
+
+plt.style.use("seaborn-v0_8-whitegrid")
+
+plt.rc(
+    "figure",
+    autolayout=True,
+    figsize=(11, 5)
+)
+
+plt.rc(
+    "axes",
+    labelweight="bold",
+    labelsize="large",
+    titleweight="bold",
+    titlesize=16,
+    titlepad=10
+)
+
+plot_params = dict(
+    color="0.75",
+    style=".-",
+    markeredgecolor="0.25",
+    markerfacecolor="0.25",
+    legend=False
+)
+
+
+# 3. LOAD TUNNEL TRAFFIC DATA
+# ============================================================
+
+data_dir = Path("/content/data/data")
+
+tunnel = pd.read_csv(
+    data_dir / "tunnel.csv",
+    parse_dates=["Day"]
+)
+
+# Set date as index and convert to daily PeriodIndex
+tunnel = tunnel.set_index("Day").to_period("D")
+
+print(tunnel.head())
+
+
+# ============================================================
+# PART 1: SEASONAL PLOTS
+# ============================================================
+
+# 4. DEFINE SEASONAL PLOT FUNCTION
+# ============================================================
+
+def seasonal_plot(X, y, period, freq, ax=None):
+
+    if ax is None:
+        _, ax = plt.subplots()
+
+    palette = sns.color_palette(
+        "husl",
+        n_colors=X[period].nunique()
+    )
+
+    ax = sns.lineplot(
+        x=freq,
+        y=y,
+        hue=period,
+        data=X,
+        errorbar=None,
+        ax=ax,
+        palette=palette,
+        legend=False
+    )
+
+    ax.set_title(f"Seasonal Plot ({period}/{freq})")
+
+    for line, name in zip(
+        ax.lines,
+        X[period].unique()
+    ):
+
+        y_ = line.get_ydata()[-1]
+
+        ax.annotate(
+            name,
+            xy=(1, y_),
+            xytext=(6, 0),
+            color=line.get_color(),
+            xycoords=ax.get_yaxis_transform(),
+            textcoords="offset points",
+            size=14,
+            va="center"
+        )
+
+    return ax
+
+
+# 5. CREATE SEASONAL VARIABLES
+# ============================================================
+
+X = tunnel.copy()
+
+# Weekly seasonality
+X["day"] = X.index.dayofweek
+
+# ISO week number
+X["week"] = (
+    X.index.to_timestamp()
+    .isocalendar()
+    .week.astype(int)
+)
+
+# Annual seasonality
+X["dayofyear"] = X.index.dayofyear
+X["year"] = X.index.year
+
+
+# 6. PLOT WEEKLY AND ANNUAL SEASONALITY
+# ============================================================
+
+fig, (ax0, ax1) = plt.subplots(
+    2,
+    1,
+    figsize=(11, 6)
+)
+
+seasonal_plot(
+    X,
+    y="NumVehicles",
+    period="week",
+    freq="day",
+    ax=ax0
+)
+
+seasonal_plot(
+    X,
+    y="NumVehicles",
+    period="year",
+    freq="dayofyear",
+    ax=ax1
+)
+
+plt.show()
+
+
+# ============================================================
+# PART 2: PERIODOGRAM
+# ============================================================
+
+# 7. DEFINE PERIODOGRAM FUNCTION
+# ============================================================
+
+def plot_periodogram(ts, detrend="linear", ax=None):
+
+    # Sampling frequency: observations per year
+    fs = 365
+
+    frequencies, spectrum = periodogram(
+        ts,
+        fs=fs,
+        detrend=detrend,
+        window="boxcar",
+        scaling="spectrum"
+    )
+
+    if ax is None:
+        _, ax = plt.subplots()
+
+    ax.step(
+        frequencies,
+        spectrum,
+        color="purple"
+    )
+
+    ax.set_xscale("log")
+
+    ax.set_xticks(
+        [1, 2, 4, 6, 12, 26, 52, 104]
+    )
+
+    ax.set_xticklabels(
+        [
+            "Annual (1)",
+            "Semiannual (2)",
+            "Quarterly (4)",
+            "Bimonthly (6)",
+            "Monthly (12)",
+            "Biweekly (26)",
+            "Weekly (52)",
+            "Semiweekly (104)"
+        ],
+        rotation=30
+    )
+
+    ax.ticklabel_format(
+        axis="y",
+        style="sci",
+        scilimits=(0, 0)
+    )
+
+    ax.set_ylabel("Variance")
+    ax.set_title("Periodogram")
+
+    return ax
+
+
+# 8. PLOT PERIODOGRAM
+# ============================================================
+
+plot_periodogram(
+    tunnel["NumVehicles"]
+)
+
+plt.show()
+
+
+# ============================================================
+# PART 3: FOURIER FEATURES
+# ============================================================
+
+# 9. OPTIONAL: GENERATE FOURIER FEATURES MANUALLY
+# ============================================================
+
+def fourier_features(index, freq, order):
+
+    time = np.arange(
+        len(index),
+        dtype=np.float32
+    )
+
+    k = 2 * np.pi * (1 / freq) * time
+
+    features = {}
+
+    for i in range(1, order + 1):
+
+        features.update({
+            f"sin_{freq}_{i}": np.sin(i * k),
+            f"cos_{freq}_{i}": np.cos(i * k)
+        })
+
+    return pd.DataFrame(
+        features,
+        index=index
+    )
+
+
+# Example: four annual Fourier pairs
+X_fourier = fourier_features(
+    tunnel.index,
+    freq=365.25,
+    order=4
+)
+
+
+# ============================================================
+# PART 4: SEASONAL FORECASTING MODEL
+# ============================================================
+
+# 10. CREATE ANNUAL FOURIER FEATURES
+# ============================================================
+
+fourier = CalendarFourier(
+    freq="YE",
+    order=10
+)
+
+
+# 11. CREATE COMPLETE FEATURE SET
+# ============================================================
+
+dp = DeterministicProcess(
+    index=tunnel.index,
+    constant=True,
+    order=1,
+    seasonal=True,
+    additional_terms=[fourier],
+    drop=True
+)
+
+# Historical features
+X = dp.in_sample()
+
+print(X.head())
+
+
+# 12. FIT LINEAR REGRESSION
+# ============================================================
+
+# Target
+y = tunnel["NumVehicles"]
+
+# Create model
+model = LinearRegression(
+    fit_intercept=False
+)
+
+# Train model
+model.fit(X, y)
+
+# Historical predictions
+y_pred = pd.Series(
+    model.predict(X),
+    index=y.index
+)
+
+
+# 13. GENERATE 90-DAY FORECAST
+# ============================================================
+
+# Generate future features
+X_fore = dp.out_of_sample(
+    steps=90
+)
+
+# Predict future values
+y_fore = pd.Series(
+    model.predict(X_fore),
+    index=X_fore.index
+)
+
+print(y_fore.head())
+
+
+# 14. PLOT SEASONAL FORECAST
+# ============================================================
+
+ax = y.plot(
+    color="0.25",
+    style=".",
+    title="Tunnel Traffic - Seasonal Forecast"
+)
+
+y_pred.plot(
+    ax=ax,
+    label="Seasonal"
+)
+
+y_fore.plot(
+    ax=ax,
+    label="Seasonal Forecast",
+    color="C3"
+)
+
+ax.legend()
+
+plt.show()
+
+# ============================================================
+# TIME SERIES: TIME SERIES AS FEATURES
+# ============================================================
+
+
+# 1. IMPORT LIBRARIES
+# ============================================================
+
+from pathlib import Path
+
+import matplotlib.pyplot as plt
+import numpy as np
+import pandas as pd
+import seaborn as sns
+
+from matplotlib.offsetbox import AnchoredText
+from sklearn.linear_model import LinearRegression
+from sklearn.model_selection import train_test_split
+from statsmodels.graphics.tsaplots import plot_pacf
+
+
+# 2. MATPLOTLIB SETTINGS
+# ============================================================
+
+plt.style.use("seaborn-v0_8-whitegrid")
+
+plt.rc(
+    "figure",
+    autolayout=True,
+    figsize=(11, 4),
+)
+
+plt.rc(
+    "axes",
+    labelweight="bold",
+    labelsize="large",
+    titleweight="bold",
+    titlesize=16,
+    titlepad=10,
+)
+
+plot_params = dict(
+    color="0.75",
+    style=".-",
+    markeredgecolor="0.25",
+    markerfacecolor="0.25",
+)
+
+
+# 3. LAG PLOT FUNCTION
+# ============================================================
+
+def lagplot(x, y=None, lag=1, standardize=False, ax=None, **kwargs):
+
+    # Shift the original series to create a lag
+    x_ = x.shift(lag)
+
+    # Standardize the lagged series if requested
+    if standardize:
+        x_ = (x_ - x_.mean()) / x_.std()
+
+    # Define the series plotted on the y-axis
+    if y is not None:
+        y_ = (y - y.mean()) / y.std() if standardize else y
+    else:
+        y_ = x
+
+    # Calculate correlation between current and lagged values
+    corr = y_.corr(x_)
+
+    if ax is None:
+        fig, ax = plt.subplots()
+
+    scatter_kws = dict(
+        alpha=0.75,
+        s=3,
+    )
+
+    line_kws = dict(
+        color="C3",
+    )
+
+    # Plot observations and a LOWESS trend line
+    ax = sns.regplot(
+        x=x_,
+        y=y_,
+        scatter_kws=scatter_kws,
+        line_kws=line_kws,
+        lowess=True,
+        ax=ax,
+        **kwargs,
+    )
+
+    # Display correlation in the upper-left corner
+    at = AnchoredText(
+        f"{corr:.2f}",
+        prop=dict(size="large"),
+        frameon=True,
+        loc="upper left",
+    )
+
+    at.patch.set_boxstyle("square, pad=0.0")
+    ax.add_artist(at)
+
+    ax.set(
+        title=f"Lag {lag}",
+        xlabel=x_.name,
+        ylabel=y_.name,
+    )
+
+    return ax
+
+
+# 4. MULTIPLE LAG PLOTS FUNCTION
+# ============================================================
+
+def plot_lags(
+    x,
+    y=None,
+    lags=6,
+    nrows=1,
+    lagplot_kwargs=None,
+    **kwargs,
+):
+
+    import math
+
+    if lagplot_kwargs is None:
+        lagplot_kwargs = {}
+
+    kwargs.setdefault("nrows", nrows)
+    kwargs.setdefault("ncols", math.ceil(lags / nrows))
+
+    kwargs.setdefault(
+        "figsize",
+        (kwargs["ncols"] * 2, nrows * 2 + 0.5),
+    )
+
+    fig, axs = plt.subplots(
+        sharex=True,
+        sharey=True,
+        squeeze=False,
+        **kwargs,
+    )
+
+    for ax, k in zip(
+        fig.get_axes(),
+        range(kwargs["nrows"] * kwargs["ncols"]),
+    ):
+
+        if k + 1 <= lags:
+
+            ax = lagplot(
+                x,
+                y,
+                lag=k + 1,
+                ax=ax,
+                **lagplot_kwargs,
+            )
+
+            ax.set_title(
+                f"Lag {k + 1}",
+                fontdict=dict(fontsize=14),
+            )
+
+            ax.set(
+                xlabel="",
+                ylabel="",
+            )
+
+        else:
+            ax.axis("off")
+
+    plt.setp(
+        axs[-1, :],
+        xlabel=x.name,
+    )
+
+    plt.setp(
+        axs[:, 0],
+        ylabel=y.name if y is not None else x.name,
+    )
+
+    fig.tight_layout(
+        w_pad=0.1,
+        h_pad=0.1,
+    )
+
+    return fig
+
+
+# 5. FUNCTION TO CREATE LAG FEATURES
+# ============================================================
+
+def make_lags(ts, lags):
+
+    return pd.concat(
+        {
+            f"y_lag_{i}": ts.shift(i)
+            for i in range(1, lags + 1)
+        },
+        axis=1,
+    )
+
+
+# 6. OPTIONAL: US UNEMPLOYMENT EXAMPLE
+# ============================================================
+
+# Load Federal Reserve dataset
+reserve = pd.read_csv(
+    "/content/data/data/reserve.csv",
+    parse_dates={
+        "Date": ["Year", "Month", "Day"]
+    },
+    index_col="Date",
+)
+
+# Extract unemployment rate
+y_unemployment = (
+    reserve["Unemployment Rate"]
+    .dropna()
+    .to_period("M")
+)
+
+# Create first and second lags
+df_unemployment = pd.DataFrame({
+    "y": y_unemployment,
+    "y_lag_1": y_unemployment.shift(1),
+    "y_lag_2": y_unemployment.shift(2),
+})
+
+print(df_unemployment.head())
+
+# Lag plot: current unemployment against previous month
+lagplot(
+    y_unemployment,
+    lag=1,
+)
+
+plt.show()
+
+# Calculate autocorrelations for lags 1 to 12
+autocorrelations = {
+    f"Lag {lag}": y_unemployment.corr(
+        y_unemployment.shift(lag)
+    )
+    for lag in range(1, 13)
+}
+
+print(autocorrelations)
+
+# Partial autocorrelation plot
+plot_pacf(
+    y_unemployment,
+    lags=12,
+    method="ywm",
+)
+
+plt.show()
+
+
+# 7. LOAD FLU TRENDS DATASET
+# ============================================================
+
+data_dir = Path("/content/data/data")
+
+flu_trends = pd.read_csv(
+    data_dir / "flu-trends.csv"
+)
+
+# Convert Week into a weekly PeriodIndex
+flu_trends.set_index(
+    pd.PeriodIndex(
+        flu_trends["Week"],
+        freq="W",
+    ),
+    inplace=True,
+)
+
+# Remove original Week column
+flu_trends.drop(
+    "Week",
+    axis=1,
+    inplace=True,
+)
+
+# Define target series
+y = flu_trends["FluVisits"].copy()
+
+
+# 8. VISUALIZE FLU VISITS
+# ============================================================
+
+ax = y.plot(
+    title="Flu Trends",
+    **plot_params,
+)
+
+ax.set(
+    ylabel="Office Visits",
+)
+
+plt.show()
+
+
+# 9. EXPLORE LAG RELATIONSHIPS
+# ============================================================
+
+# Plot lags 1 to 12
+plot_lags(
+    y,
+    lags=12,
+    nrows=2,
+)
+
+plt.show()
+
+# Plot partial autocorrelations
+plot_pacf(
+    y,
+    lags=12,
+    method="ywm",
+)
+
+plt.show()
+
+
+# 10. FORECAST USING TARGET LAGS ONLY
+# ============================================================
+
+# Create four lag features
+X = make_lags(
+    y,
+    lags=4,
+)
+
+# Replace missing values created by shifting
+X = X.fillna(0.0)
+
+# Split chronologically: last 60 observations for testing
+X_train, X_test, y_train, y_test = train_test_split(
+    X,
+    y,
+    test_size=60,
+    shuffle=False,
+)
+
+# Train linear regression model
+model = LinearRegression()
+
+model.fit(
+    X_train,
+    y_train,
+)
+
+# Predictions on training data
+y_pred = pd.Series(
+    model.predict(X_train),
+    index=y_train.index,
+)
+
+# Forecasts on test data
+y_fore = pd.Series(
+    model.predict(X_test),
+    index=y_test.index,
+)
+
+# Plot training data, test data, predictions and forecasts
+ax = y_train.plot(**plot_params)
+
+y_test.plot(
+    ax=ax,
+    **plot_params,
+)
+
+y_pred.plot(
+    ax=ax,
+    label="Training predictions",
+)
+
+y_fore.plot(
+    ax=ax,
+    color="C3",
+    label="Forecast",
+)
+
+plt.legend()
+plt.show()
+
+# Compare actual and forecast values
+ax = y_test.plot(
+    **plot_params,
+    label="Actual",
+)
+
+y_fore.plot(
+    ax=ax,
+    color="C3",
+    label="Forecast",
+)
+
+plt.legend()
+plt.show()
+
+
+# 11. ADD GOOGLE SEARCH TERMS
+# ============================================================
+
+# Select flu-related search terms
+search_terms = [
+    "FluContagious",
+    "FluCough",
+    "FluFever",
+    "InfluenzaA",
+    "TreatFlu",
+    "IHaveTheFlu",
+    "OverTheCounterFlu",
+    "HowLongFlu",
+]
+
+# Compare FluCough searches with flu visits
+ax = flu_trends.plot(
+    y=["FluCough", "FluVisits"],
+    secondary_y="FluCough",
+    title="FluCough Searches and Flu Visits",
+)
+
+plt.show()
+
+
+# 12. CREATE LAGS FOR SEARCH TERMS
+# ============================================================
+
+# Create three lags for each search term
+X0 = make_lags(
+    flu_trends[search_terms],
+    lags=3,
+)
+
+# Flatten MultiIndex column names
+X0.columns = [
+    " ".join(col).strip()
+    for col in X0.columns.values
+]
+
+# Create four lags for target series
+X1 = make_lags(
+    flu_trends["FluVisits"],
+    lags=4,
+)
+
+# Combine search-term lags and target lags
+X = pd.concat(
+    [X0, X1],
+    axis=1,
+).fillna(0.0)
+
+
+# 13. FORECAST USING SEARCH TERMS AND TARGET LAGS
+# ============================================================
+
+# Chronological train/test split
+X_train, X_test, y_train, y_test = train_test_split(
+    X,
+    y,
+    test_size=60,
+    shuffle=False,
+)
+
+# Train model
+model = LinearRegression()
+
+model.fit(
+    X_train,
+    y_train,
+)
+
+# Predictions on training data
+y_pred = pd.Series(
+    model.predict(X_train),
+    index=y_train.index,
+)
+
+# Forecasts on test data
+y_fore = pd.Series(
+    model.predict(X_test),
+    index=y_test.index,
+)
+
+# Plot actual and forecast values
+ax = y_test.plot(
+    **plot_params,
+    label="Actual",
+)
+
+y_fore.plot(
+    ax=ax,
+    color="C3",
+    label="Forecast",
+)
+
+plt.legend()
+plt.show()
+
+# ============================================================
+# TIME SERIES: HYBRID MODELS
+# ============================================================
+
+# 1. IMPORT LIBRARIES
+# ============================================================
+
+from pathlib import Path
+from warnings import simplefilter
+
+import matplotlib.pyplot as plt
+import pandas as pd
+
+from sklearn.linear_model import LinearRegression
+from sklearn.model_selection import train_test_split
+
+from statsmodels.tsa.deterministic import DeterministicProcess
+from xgboost import XGBRegressor
+
+
+# 2. CONFIGURE PLOTS
+# ============================================================
+
+simplefilter("ignore")
+
+plt.style.use("seaborn-v0_8-whitegrid")
+
+plt.rc(
+    "figure",
+    autolayout=True,
+    figsize=(11, 4),
+    titlesize=18,
+    titleweight="bold",
+)
+
+plt.rc(
+    "axes",
+    labelweight="bold",
+    labelsize="large",
+    titleweight="bold",
+    titlesize=16,
+    titlepad=10,
+)
+
+
+# 3. LOAD DATA
+# ============================================================
+
+data_dir = Path("/content/data/data")
+
+industries = [
+    "BuildingMaterials",
+    "FoodAndBeverage",
+]
+
+retail = pd.read_csv(
+    data_dir / "us-retail-sales.csv",
+    usecols=["Month"] + industries,
+    parse_dates=["Month"],
+    index_col="Month",
+).to_period("D").reindex(columns=industries)
+
+# Create hierarchical columns
+retail = pd.concat(
+    {"Sales": retail},
+    names=[None, "Industries"],
+    axis=1,
+)
+
+# Original target
+y = retail.copy()
+
+
+# 4. CREATE QUADRATIC TREND FEATURES
+# ============================================================
+
+dp = DeterministicProcess(
+    index=y.index,
+    constant=True,
+    order=2,
+    drop=True,
+)
+
+X = dp.in_sample()
+
+
+# 5. CHRONOLOGICAL TRAIN / TEST SPLIT
+# ============================================================
+
+idx_train, idx_test = train_test_split(
+    y.index,
+    test_size=12 * 4,
+    shuffle=False,
+)
+
+X_train, X_test = X.loc[idx_train], X.loc[idx_test]
+
+y_train, y_test = y.loc[idx_train], y.loc[idx_test]
+
+
+# 6. TRAIN LINEAR REGRESSION
+# ============================================================
+
+model = LinearRegression(fit_intercept=False)
+
+model.fit(X_train, y_train)
+
+# Trend predictions
+y_fit = pd.DataFrame(
+    model.predict(X_train),
+    index=y_train.index,
+    columns=y_train.columns,
+)
+
+y_pred = pd.DataFrame(
+    model.predict(X_test),
+    index=y_test.index,
+    columns=y_test.columns,
+)
+
+
+# 7. CONVERT DATA FROM WIDE TO LONG FORMAT
+# ============================================================
+
+X = retail.stack()
+
+# Extract target
+y = X.pop("Sales")
+
+# Convert industry index into feature
+X = X.reset_index("Industries")
+
+# Encode categorical variables
+for colname in X.select_dtypes(["object", "category"]):
+    X[colname], _ = X[colname].factorize()
+
+# Extract month for seasonality
+X["Month"] = X.index.month
+
+
+# 8. CREATE LONG-FORMAT TRAIN / TEST SPLITS
+# ============================================================
+
+X_train, X_test = X.loc[idx_train], X.loc[idx_test]
+
+y_train, y_test = y.loc[idx_train], y.loc[idx_test]
+
+
+# 9. CONVERT TREND PREDICTIONS TO LONG FORMAT
+# ============================================================
+
+y_fit = y_fit.stack().squeeze()
+
+y_pred = y_pred.stack().squeeze()
+
+
+# 10. CALCULATE RESIDUALS
+# ============================================================
+
+y_resid = y_train - y_fit
+
+
+# 11. TRAIN XGBOOST ON RESIDUALS
+# ============================================================
+
+xgb = XGBRegressor()
+
+xgb.fit(X_train, y_resid)
+
+
+# 12. COMBINE TREND AND RESIDUAL PREDICTIONS
+# ============================================================
+
+# Training predictions
+y_fit_boosted = xgb.predict(X_train) + y_fit
+
+# Test predictions
+y_pred_boosted = xgb.predict(X_test) + y_pred
+
+
+# 13. PLOT HYBRID PREDICTIONS
+# ============================================================
+
+# Actual training observations
+axs = y_train.unstack("Industries").plot(
+    color="0.25",
+    figsize=(11, 5),
+    subplots=True,
+    sharex=True,
+    title=["BuildingMaterials", "FoodAndBeverage"],
+)
+
+# Actual test observations
+axs = y_test.unstack("Industries").plot(
+    color="0.25",
+    subplots=True,
+    sharex=True,
+    ax=axs,
+)
+
+# Hybrid training predictions
+axs = y_fit_boosted.unstack("Industries").plot(
+    color="C0",
+    subplots=True,
+    sharex=True,
+    ax=axs,
+)
+
+# Hybrid test predictions
+axs = y_pred_boosted.unstack("Industries").plot(
+    color="C3",
+    subplots=True,
+    sharex=True,
+    ax=axs,
+)
+
+for ax in axs:
+    ax.legend([])
+
+plt.show()
+
+# ============================================================
+# TIME SERIES: FORECASTING WITH MACHINE LEARNING
+# ============================================================
+
+
+# 1. IMPORT LIBRARIES
+# ============================================================
+
+from pathlib import Path
+
+import matplotlib.pyplot as plt
+import numpy as np
+import pandas as pd
+import seaborn as sns
+
+from sklearn.linear_model import LinearRegression
+from sklearn.metrics import mean_squared_error
+from sklearn.model_selection import train_test_split
+from sklearn.multioutput import MultiOutputRegressor
+
+from xgboost import XGBRegressor
+
+
+# 2. MATPLOTLIB SETTINGS
+# ============================================================
+
+plt.style.use("seaborn-v0_8-whitegrid")
+
+plt.rc(
+    "figure",
+    autolayout=True,
+    figsize=(11, 4),
+)
+
+plt.rc(
+    "axes",
+    labelweight="bold",
+    labelsize="large",
+    titleweight="bold",
+    titlesize=16,
+    titlepad=10,
+)
+
+plot_params = dict(
+    color="0.75",
+    style=".-",
+    markeredgecolor="0.25",
+    markerfacecolor="0.25",
+)
+
+
+# 3. FUNCTION TO CREATE LAG FEATURES
+# ============================================================
+
+def make_lags(ts, lags, lead_time=1):
+
+    return pd.concat(
+        {
+            f"y_lag_{i}": ts.shift(i)
+            for i in range(lead_time, lags + lead_time)
+        },
+        axis=1,
+    )
+
+
+# 4. FUNCTION TO CREATE MULTISTEP TARGETS
+# ============================================================
+
+def make_multistep_target(ts, steps):
+
+    return pd.concat(
+        {
+            f"y_step_{i + 1}": ts.shift(-i)
+            for i in range(steps)
+        },
+        axis=1,
+    )
+
+
+# 5. FUNCTION TO PLOT MULTISTEP FORECASTS
+# ============================================================
+
+def plot_multistep(
+    y,
+    every=1,
+    ax=None,
+    palette_kwargs=None,
+):
+
+    palette_kwargs_ = dict(
+        palette="husl",
+        n_colors=16,
+        desat=None,
+    )
+
+    if palette_kwargs is not None:
+        palette_kwargs_.update(palette_kwargs)
+
+    palette = sns.color_palette(**palette_kwargs_)
+
+    if ax is None:
+        fig, ax = plt.subplots()
+
+    ax.set_prop_cycle(
+        plt.cycler("color", palette)
+    )
+
+    for date, preds in y[::every].iterrows():
+
+        # Assign dates to the forecast horizon
+        preds.index = pd.period_range(
+            start=date,
+            periods=len(preds),
+        )
+
+        preds.plot(ax=ax)
+
+    return ax
+
+
+# 6. FUNCTION TO CALCULATE RMSE
+# ============================================================
+
+def calculate_rmse(actual, predicted):
+
+    return np.sqrt(
+        mean_squared_error(actual, predicted)
+    )
+
+
+# 7. LOAD FLU TRENDS DATA
+# ============================================================
+
+data_dir = Path("/content/data/data")
+
+flu_trends = pd.read_csv(
+    data_dir / "flu-trends.csv"
+)
+
+# Convert Week into a weekly PeriodIndex
+flu_trends.set_index(
+    pd.PeriodIndex(
+        flu_trends["Week"],
+        freq="W",
+    ),
+    inplace=True,
+)
+
+# Remove original Week column
+flu_trends.drop(
+    "Week",
+    axis=1,
+    inplace=True,
+)
+
+
+# 8. PREPARE THE FORECASTING DATASET
+# ============================================================
+
+# Target time series
+y = flu_trends["FluVisits"].copy()
+
+# Create four lag features
+X = make_lags(
+    y,
+    lags=4,
+    lead_time=1,
+).fillna(0.0)
+
+# Create eight forecast steps
+y = make_multistep_target(
+    y,
+    steps=8,
+).dropna()
+
+# Align features and targets
+y, X = y.align(
+    X,
+    join="inner",
+    axis=0,
+)
+
+
+# 9. TRAIN/TEST SPLIT
+# ============================================================
+
+X_train, X_test, y_train, y_test = train_test_split(
+    X,
+    y,
+    test_size=0.25,
+    shuffle=False,
+)
+
+
+# ============================================================
+# STRATEGY 1: MULTIOUTPUT LINEAR REGRESSION
+# ============================================================
+
+
+# 10. TRAIN LINEAR REGRESSION
+# ============================================================
+
+model = LinearRegression()
+
+model.fit(
+    X_train,
+    y_train,
+)
+
+
+# 11. GENERATE MULTISTEP PREDICTIONS
+# ============================================================
+
+y_fit = pd.DataFrame(
+    model.predict(X_train),
+    index=X_train.index,
+    columns=y.columns,
+)
+
+y_pred = pd.DataFrame(
+    model.predict(X_test),
+    index=X_test.index,
+    columns=y.columns,
+)
+
+
+# 12. EVALUATE LINEAR REGRESSION
+# ============================================================
+
+train_rmse = calculate_rmse(
+    y_train,
+    y_fit,
+)
+
+test_rmse = calculate_rmse(
+    y_test,
+    y_pred,
+)
+
+print("MULTIOUTPUT LINEAR REGRESSION")
+
+print(f"Train RMSE: {train_rmse:.2f}")
+print(f"Test RMSE: {test_rmse:.2f}")
+
+
+# 13. PLOT LINEAR REGRESSION FORECASTS
+# ============================================================
+
+palette = dict(
+    palette="husl",
+    n_colors=64,
+)
+
+fig, (ax1, ax2) = plt.subplots(
+    2,
+    1,
+    figsize=(11, 6),
+)
+
+# Training forecasts
+flu_trends["FluVisits"][y_fit.index].plot(
+    **plot_params,
+    ax=ax1,
+)
+
+plot_multistep(
+    y_fit,
+    ax=ax1,
+    palette_kwargs=palette,
+)
+
+ax1.legend([
+    "FluVisits (train)",
+    "Forecast",
+])
+
+# Test forecasts
+flu_trends["FluVisits"][y_pred.index].plot(
+    **plot_params,
+    ax=ax2,
+)
+
+plot_multistep(
+    y_pred,
+    ax=ax2,
+    palette_kwargs=palette,
+)
+
+ax2.legend([
+    "FluVisits (test)",
+    "Forecast",
+])
+
+plt.show()
+
+
+# ============================================================
+# STRATEGY 2: DIRECT XGBOOST
+# ============================================================
+
+
+# 14. CREATE MULTIOUTPUT XGBOOST MODEL
+# ============================================================
+
+model = MultiOutputRegressor(
+    XGBRegressor()
+)
+
+
+# 15. TRAIN XGBOOST
+# ============================================================
+
+model.fit(
+    X_train,
+    y_train,
+)
+
+
+# 16. GENERATE MULTISTEP PREDICTIONS
+# ============================================================
+
+y_fit = pd.DataFrame(
+    model.predict(X_train),
+    index=X_train.index,
+    columns=y.columns,
+)
+
+y_pred = pd.DataFrame(
+    model.predict(X_test),
+    index=X_test.index,
+    columns=y.columns,
+)
+
+
+# 17. EVALUATE XGBOOST
+# ============================================================
+
+train_rmse = calculate_rmse(
+    y_train,
+    y_fit,
+)
+
+test_rmse = calculate_rmse(
+    y_test,
+    y_pred,
+)
+
+print("\nDIRECT XGBOOST")
+
+print(f"Train RMSE: {train_rmse:.2f}")
+print(f"Test RMSE: {test_rmse:.2f}")
+
+
+# 18. PLOT XGBOOST FORECASTS
+# ============================================================
+
+fig, (ax1, ax2) = plt.subplots(
+    2,
+    1,
+    figsize=(11, 6),
+)
+
+# Training forecasts
+flu_trends["FluVisits"][y_fit.index].plot(
+    **plot_params,
+    ax=ax1,
+)
+
+plot_multistep(
+    y_fit,
+    ax=ax1,
+    palette_kwargs=palette,
+)
+
+ax1.legend([
+    "FluVisits (train)",
+    "Forecast",
+])
+
+# Test forecasts
+flu_trends["FluVisits"][y_pred.index].plot(
+    **plot_params,
+    ax=ax2,
+)
+
+plot_multistep(
+    y_pred,
+    ax=ax2,
+    palette_kwargs=palette,
+)
+
+ax2.legend([
+    "FluVisits (test)",
+    "Forecast",
+])
+
+plt.show()

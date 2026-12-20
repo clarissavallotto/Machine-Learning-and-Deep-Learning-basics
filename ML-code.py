@@ -2423,28 +2423,10 @@ def seasonal_plot(X, y, period, freq, ax=None):
         errorbar=None,
         ax=ax,
         palette=palette,
-        legend=False
+        legend="auto"
     )
 
     ax.set_title(f"Seasonal Plot ({period}/{freq})")
-
-    for line, name in zip(
-        ax.lines,
-        X[period].unique()
-    ):
-
-        y_ = line.get_ydata()[-1]
-
-        ax.annotate(
-            name,
-            xy=(1, y_),
-            xytext=(6, 0),
-            color=line.get_color(),
-            xycoords=ax.get_yaxis_transform(),
-            textcoords="offset points",
-            size=14,
-            va="center"
-        )
 
     return ax
 
@@ -2472,26 +2454,13 @@ X["year"] = X.index.year
 # 6. PLOT WEEKLY AND ANNUAL SEASONALITY
 # ============================================================
 
-fig, (ax0, ax1) = plt.subplots(
-    2,
-    1,
-    figsize=(11, 6)
-)
-
-seasonal_plot(
-    X,
-    y="NumVehicles",
-    period="week",
-    freq="day",
-    ax=ax0
-)
+plt.figure(figsize=(11, 6))
 
 seasonal_plot(
     X,
     y="NumVehicles",
     period="year",
-    freq="dayofyear",
-    ax=ax1
+    freq="dayofyear"
 )
 
 plt.show()
